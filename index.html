@@ -1,0 +1,3354 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>sparsh@portfolio:~$</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&family=Fira+Code:wght@300;400;500;700&display=swap"
+        rel="stylesheet">
+
+    <style>
+        :root {
+            --bg: #000000;
+            --bg2: #020602;
+            --surface: #050f05;
+            --surface2: #091209;
+            --border: #0d2e0d;
+            --border2: #1a4a1a;
+            --muted: #1f3d1f;
+            --dim: #2a5a2a;
+            --mid: #3d8c3d;
+            --text: #33ff33;
+            --text-bright: #66ff66;
+            --text-dim: #1a6b1a;
+            --white: #c8ffc8;
+            --amber: #ffb000;
+            --red: #ff3333;
+            --cyan: #00ffcc;
+            --glow: rgba(51, 255, 51, .15);
+            --glow-strong: rgba(51, 255, 51, .35);
+            --mono: 'Fira Code', 'Share Tech Mono', monospace;
+            --vt: 'VT323', monospace;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--mono);
+            font-weight: 400;
+            font-size: 14px;
+            line-height: 1.6;
+            overflow-x: hidden;
+            cursor: none;
+        }
+
+        body.pre-enter {
+            height: 100vh;
+            overflow: hidden;
+            overscroll-behavior: none;
+            touch-action: none;
+        }
+
+        /* ══════════════════════════════════════
+       CRT OVERLAY EFFECTS
+    ══════════════════════════════════════ */
+
+        /* Scanlines */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(0deg,
+                    transparent,
+                    transparent 2px,
+                    rgba(0, 0, 0, .15) 2px,
+                    rgba(0, 0, 0, .15) 4px);
+            pointer-events: none;
+            z-index: 9990;
+        }
+
+        /* Phosphor vignette + glow */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse at center, transparent 60%, rgba(0, 0, 0, .7) 100%);
+            pointer-events: none;
+            z-index: 9989;
+        }
+
+        /* CRT flicker */
+        @keyframes flicker {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            92% {
+                opacity: 1;
+            }
+
+            93% {
+                opacity: .96;
+            }
+
+            94% {
+                opacity: 1;
+            }
+
+            97% {
+                opacity: .98;
+            }
+        }
+
+        body {
+            animation: flicker 8s infinite;
+        }
+
+        /* Horizontal scan line sweep */
+        #scanline {
+            position: fixed;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(to bottom, transparent, rgba(51, 255, 51, .06), transparent);
+            z-index: 9988;
+            pointer-events: none;
+            animation: scanSweep 6s linear infinite;
+        }
+
+        @keyframes scanSweep {
+            from {
+                top: -4px;
+            }
+
+            to {
+                top: 100vh;
+            }
+        }
+
+        /* ══════════════════════════════════════
+       CURSOR — blinking block
+    ══════════════════════════════════════ */
+        #cursor {
+            position: fixed;
+            width: 10px;
+            height: 18px;
+            background: var(--text);
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            animation: cursorBlink .8s step-end infinite;
+            box-shadow: 0 0 8px var(--text), 0 0 20px var(--glow);
+        }
+
+        @keyframes cursorBlink {
+            50% {
+                opacity: 0;
+            }
+        }
+
+        #cursor-ring {
+            position: fixed;
+            width: 28px;
+            height: 28px;
+            border: 1px solid rgba(51, 255, 51, .4);
+            pointer-events: none;
+            z-index: 9998;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 10px var(--glow);
+        }
+
+        #cursor-dot-trail {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 9997;
+        }
+
+        /* ══════════════════════════════════════
+       PROGRESS BAR
+    ══════════════════════════════════════ */
+        #progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 2px;
+            background: var(--text);
+            box-shadow: 0 0 10px var(--text), 0 0 20px var(--glow);
+            z-index: 9991;
+            width: 0%;
+            transition: width .05s;
+        }
+
+        /* ══════════════════════════════════════
+       SPLASH SCREEN
+    ══════════════════════════════════════ */
+        #splash {
+            position: fixed;
+            inset: 0;
+            background: #000;
+            z-index: 9000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0;
+            overflow: hidden;
+            transition: opacity .6s ease, transform .6s ease;
+        }
+
+        #splash.exit {
+            opacity: 0;
+            transform: scale(1.03);
+            pointer-events: none;
+        }
+
+        #splash.hidden {
+            display: none;
+        }
+
+        /* scanlines ON splash too */
+        #splash::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(0deg, transparent, transparent 2px,
+                    rgba(0, 0, 0, .18) 2px, rgba(0, 0, 0, .18) 4px);
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        /* corner brackets decoration */
+        #splash::after {
+            content: '';
+            position: absolute;
+            inset: 24px;
+            border: 1px solid var(--border2);
+            pointer-events: none;
+            z-index: 2;
+            animation: borderPulse 3s ease-in-out infinite;
+        }
+
+        @keyframes borderPulse {
+
+            0%,
+            100% {
+                box-shadow: inset 0 0 20px rgba(51, 255, 51, .04);
+                border-color: var(--border2);
+            }
+
+            50% {
+                box-shadow: inset 0 0 40px rgba(51, 255, 51, .08);
+                border-color: var(--dim);
+            }
+        }
+
+        /* inner content wrapper */
+        #splash-inner {
+            position: relative;
+            z-index: 3;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 32px;
+            width: 100%;
+            max-width: 900px;
+            padding: 48px;
+        }
+
+        /* ASCII art name */
+        #splash-ascii {
+            font-family: var(--mono);
+            font-size: clamp(7px, 1.1vw, 13px);
+            line-height: 1.2;
+            color: var(--text);
+            text-align: center;
+            white-space: pre;
+            text-shadow: 0 0 20px var(--glow-strong), 0 0 60px var(--glow);
+            opacity: 0;
+            transform: scale(.95);
+            transition: opacity .8s ease, transform .8s ease, text-shadow .3s;
+            letter-spacing: .05em;
+        }
+
+        #splash-ascii.show {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        #splash-ascii:hover {
+            text-shadow: 0 0 30px var(--glow-strong), 0 0 80px var(--glow), 0 0 120px rgba(51, 255, 51, .15);
+        }
+
+        /* role tag */
+        #splash-role {
+            font-family: var(--mono);
+            font-size: 13px;
+            color: var(--mid);
+            letter-spacing: .25em;
+            text-transform: uppercase;
+            opacity: 0;
+            transition: opacity .6s ease;
+        }
+
+        #splash-role.show {
+            opacity: 1;
+        }
+
+        #splash-role span {
+            color: var(--text-bright);
+        }
+
+        /* boot log box */
+        #splash-log-wrap {
+            width: 100%;
+            max-width: 620px;
+            border: 1px solid var(--border2);
+            background: var(--surface);
+            opacity: 0;
+            transition: opacity .5s ease;
+        }
+
+        #splash-log-wrap.show {
+            opacity: 1;
+        }
+
+        #splash-log-bar {
+            background: var(--surface2);
+            border-bottom: 1px solid var(--border);
+            padding: 8px 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .s-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+        }
+
+        .s-dot.r {
+            background: #ff5f56;
+            box-shadow: 0 0 4px #ff5f56;
+        }
+
+        .s-dot.y {
+            background: #ffbd2e;
+            box-shadow: 0 0 4px #ffbd2e;
+        }
+
+        .s-dot.g {
+            background: #27c93f;
+            box-shadow: 0 0 4px #27c93f;
+        }
+
+        #splash-log-title {
+            flex: 1;
+            text-align: center;
+            font-size: 11px;
+            color: var(--mid);
+            letter-spacing: .08em;
+        }
+
+        #splash-log {
+            padding: 16px 20px;
+            font-size: 12px;
+            line-height: 1.9;
+            max-height: 200px;
+            overflow: hidden;
+        }
+
+        #splash-log .sl {
+            display: block;
+            opacity: 0;
+            white-space: pre;
+        }
+
+        #splash-log .sl.show {
+            opacity: 1;
+        }
+
+        #splash-log .ok {
+            color: var(--text-bright);
+        }
+
+        #splash-log .warn {
+            color: var(--amber);
+        }
+
+        #splash-log .err {
+            color: var(--red);
+        }
+
+        #splash-log .dim {
+            color: var(--mid);
+        }
+
+        #splash-log .acc {
+            color: var(--text);
+            font-weight: 700;
+            text-shadow: 0 0 12px var(--glow-strong);
+        }
+
+        /* progress */
+        #splash-progress-wrap {
+            width: 100%;
+            max-width: 620px;
+            opacity: 0;
+            transition: opacity .5s ease;
+        }
+
+        #splash-progress-wrap.show {
+            opacity: 1;
+        }
+
+        #splash-progress-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: var(--dim);
+            margin-bottom: 8px;
+            letter-spacing: .1em;
+        }
+
+        #splash-progress-label span:last-child {
+            color: var(--text);
+        }
+
+        #splash-progress-track {
+            width: 100%;
+            height: 3px;
+            background: var(--border2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        #splash-progress-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--text);
+            box-shadow: 0 0 10px var(--text), 0 0 20px var(--glow);
+            transition: width .05s linear;
+        }
+
+        /* shimmer on progress bar */
+        #splash-progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 40px;
+            height: 100%;
+            background: linear-gradient(to right, transparent, rgba(255, 255, 255, .4), transparent);
+            animation: progressShimmer 1s ease-in-out infinite;
+        }
+
+        @keyframes progressShimmer {
+            0% {
+                opacity: 0;
+            }
+
+            50% {
+                opacity: 1;
+            }
+
+            100% {
+                opacity: 0;
+            }
+        }
+
+        /* PRESS ANY KEY */
+        #splash-prompt {
+            font-family: var(--mono);
+            font-size: 13px;
+            letter-spacing: .2em;
+            color: var(--text-bright);
+            text-shadow: 0 0 10px var(--glow-strong);
+            opacity: 0;
+            transition: opacity .4s ease;
+            cursor: none;
+            text-transform: uppercase;
+            animation: promptBlink 1.2s ease-in-out infinite;
+        }
+
+        #splash-prompt.show {
+            opacity: 1;
+        }
+
+        @keyframes promptBlink {
+
+            0%,
+            100% {
+                opacity: 1;
+                text-shadow: 0 0 10px var(--glow-strong);
+            }
+
+            50% {
+                opacity: .3;
+                text-shadow: none;
+            }
+        }
+
+        /* glitch on ACCESS GRANTED */
+        @keyframes accessGlitch {
+            0% {
+                text-shadow: 3px 0 var(--red), -3px 0 var(--cyan);
+                letter-spacing: .35em;
+            }
+
+            20% {
+                text-shadow: -3px 0 var(--red), 3px 0 var(--cyan);
+            }
+
+            40% {
+                text-shadow: 3px 3px var(--red), -3px -3px var(--cyan);
+                letter-spacing: .22em;
+            }
+
+            60% {
+                text-shadow: -2px 0 var(--cyan), 2px 0 var(--red);
+            }
+
+            80% {
+                text-shadow: 2px -2px var(--red), -2px 2px var(--cyan);
+            }
+
+            100% {
+                text-shadow: 0 0 20px var(--glow-strong), 0 0 40px var(--glow);
+                letter-spacing: .25em;
+            }
+        }
+
+        .acc {
+            animation: accessGlitch .6s steps(4) forwards !important;
+        }
+
+        /* LOADER — boot sequence (legacy, kept for JS compat) */
+        #loader {
+            display: none;
+        }
+
+        #boot-log {
+            display: none;
+        }
+
+        /*
+    ══════════════════════════════════════
+       NAV — terminal prompt style
+    ══════════════════════════════════════ */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 500;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 48px;
+            background: rgba(0, 0, 0, .92);
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(4px);
+            transition: border-color .3s;
+        }
+
+        nav.scrolled {
+            border-bottom-color: var(--border2);
+            box-shadow: 0 0 20px rgba(51, 255, 51, .05);
+        }
+
+        .nav-logo {
+            font-family: var(--mono);
+            font-size: 13px;
+            color: var(--text-bright);
+            text-decoration: none;
+            letter-spacing: .05em;
+            text-shadow: 0 0 10px var(--glow-strong);
+        }
+
+        .nav-logo .prompt {
+            color: var(--mid);
+        }
+
+        .nav-logo .blink {
+            animation: cursorBlink .8s step-end infinite;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 0;
+            list-style: none;
+        }
+
+        .nav-links li::before {
+            content: ' / ';
+            color: var(--dim);
+            font-size: 12px;
+        }
+
+        .nav-links li:first-child::before {
+            content: '';
+        }
+
+        .nav-links a {
+            font-family: var(--mono);
+            font-size: 11px;
+            letter-spacing: .08em;
+            color: var(--mid);
+            text-decoration: none;
+            padding: 4px 10px;
+            transition: color .15s, text-shadow .15s;
+            position: relative;
+        }
+
+        .nav-links a:hover {
+            color: var(--text-bright);
+            text-shadow: 0 0 12px var(--glow-strong);
+        }
+
+        .nav-links a.active {
+            color: var(--text);
+            text-shadow: 0 0 10px var(--glow);
+        }
+
+        /* ══════════════════════════════════════
+       SECTIONS
+    ══════════════════════════════════════ */
+        section {
+            position: relative;
+            z-index: 1;
+        }
+
+        .s-pad {
+            padding: 100px 48px;
+            border-top: 1px solid var(--border);
+        }
+
+        /* section label — looks like a comment */
+        .section-label {
+            font-size: 12px;
+            color: var(--mid);
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-label::before {
+            content: '//';
+            color: var(--dim);
+        }
+
+        .section-label .num {
+            color: var(--text-dim);
+        }
+
+        /* section headings — big VT323 */
+        .s-h2 {
+            font-family: var(--vt);
+            font-size: clamp(44px, 6vw, 80px);
+            color: var(--text-bright);
+            letter-spacing: .04em;
+            text-shadow: 0 0 20px var(--glow-strong), 0 0 40px var(--glow);
+            margin-bottom: 48px;
+            line-height: 1;
+        }
+
+        /* ══════════════════════════════════════
+       HERO
+    ══════════════════════════════════════ */
+        #hero {
+            min-height: 100vh;
+            display: grid;
+            grid-template-rows: 1fr auto;
+            padding: 0 48px;
+            overflow: hidden;
+        }
+
+        .hero-content {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding-top: 110px;
+            max-width: 900px;
+        }
+
+        /* terminal window chrome */
+        .terminal-window {
+            border: 1px solid var(--border2);
+            background: var(--surface);
+            margin-bottom: 40px;
+            box-shadow: 0 0 40px rgba(51, 255, 51, .06), inset 0 0 40px rgba(0, 0, 0, .5);
+            max-width: 680px;
+        }
+
+        .terminal-bar {
+            background: var(--surface2);
+            border-bottom: 1px solid var(--border);
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .t-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .t-dot.red {
+            background: #ff5f56;
+            box-shadow: 0 0 4px #ff5f56;
+        }
+
+        .t-dot.yellow {
+            background: #ffbd2e;
+            box-shadow: 0 0 4px #ffbd2e;
+        }
+
+        .t-dot.green {
+            background: #27c93f;
+            box-shadow: 0 0 4px #27c93f;
+        }
+
+        .t-title {
+            flex: 1;
+            text-align: center;
+            font-size: 11px;
+            color: var(--mid);
+            letter-spacing: .08em;
+        }
+
+        .terminal-body {
+            padding: 20px 24px;
+            font-size: 13px;
+            line-height: 2;
+        }
+
+        #terminal-body {
+            max-height: 340px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: var(--dim) transparent;
+        }
+
+        #terminal-body::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        #terminal-body::-webkit-scrollbar-thumb {
+            background: var(--dim);
+            border-radius: 3px;
+        }
+
+        .t-line {
+            display: flex;
+            gap: 8px;
+            align-items: baseline;
+        }
+
+        .t-prompt {
+            color: var(--text-bright);
+            white-space: nowrap;
+            flex-shrink: 0;
+            text-shadow: 0 0 8px var(--glow);
+        }
+
+        .t-cmd {
+            color: var(--white);
+        }
+
+        .t-output {
+            color: var(--mid);
+            padding-left: 16px;
+        }
+
+        .t-output .hl {
+            color: var(--text-bright);
+        }
+
+        .t-output .hl2 {
+            color: var(--amber);
+        }
+
+        .t-cursor-line {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .t-block-cursor {
+            display: inline-block;
+            width: 9px;
+            height: 16px;
+            background: var(--text);
+            animation: cursorBlink .8s step-end infinite;
+            vertical-align: middle;
+            box-shadow: 0 0 8px var(--text);
+        }
+
+        /* HERO MAIN TITLE */
+        .hero-name {
+            font-family: var(--vt);
+            font-size: clamp(72px, 11vw, 160px);
+            line-height: .9;
+            letter-spacing: .06em;
+            color: var(--text);
+            text-shadow:
+                0 0 10px var(--text),
+                0 0 30px var(--glow-strong),
+                0 0 60px var(--glow),
+                0 0 100px rgba(51, 255, 51, .08);
+            margin-bottom: 16px;
+        }
+
+        .hero-name .dim-name {
+            color: var(--text-dim);
+            text-shadow: 0 0 10px rgba(51, 255, 51, .1);
+        }
+
+        .hero-role {
+            font-size: 13px;
+            color: var(--mid);
+            letter-spacing: .12em;
+            margin-bottom: 40px;
+        }
+
+        .hero-role .bracket {
+            color: var(--dim);
+        }
+
+        .hero-role .role-text {
+            color: var(--text);
+        }
+
+        .hero-cta {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        /* BUTTONS — terminal style */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 22px;
+            font-family: var(--mono);
+            font-size: 12px;
+            letter-spacing: .08em;
+            text-decoration: none;
+            cursor: none;
+            transition: all .2s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '> ';
+            color: var(--text-dim);
+            transition: color .2s;
+        }
+
+        .btn-primary {
+            border: 1px solid var(--text);
+            color: var(--bg);
+            background: var(--text);
+            text-shadow: none;
+            box-shadow: 0 0 20px var(--glow), inset 0 0 20px rgba(51, 255, 51, .1);
+        }
+
+        .btn-primary::before {
+            color: var(--bg);
+        }
+
+        .btn-primary:hover {
+            background: var(--text-bright);
+            border-color: var(--text-bright);
+            box-shadow: 0 0 30px var(--glow-strong), 0 0 60px var(--glow);
+            transform: translateY(-1px);
+        }
+
+        .btn-ghost {
+            border: 1px solid var(--border2);
+            color: var(--mid);
+            background: transparent;
+        }
+
+        .btn-ghost:hover {
+            border-color: var(--text);
+            color: var(--text-bright);
+            text-shadow: 0 0 8px var(--glow);
+            box-shadow: 0 0 15px var(--glow);
+            transform: translateY(-1px);
+        }
+
+        /* bg canvas */
+        #bg-canvas {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* matrix rain bg */
+        #matrix-canvas {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            opacity: .07;
+        }
+
+        .hero-footer {
+            padding: 20px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid var(--border);
+        }
+
+        .hero-footer-left {
+            font-size: 11px;
+            color: var(--text-dim);
+            letter-spacing: .05em;
+        }
+
+        .hero-footer-left strong {
+            color: var(--mid);
+        }
+
+        .hero-footer-left .ok {
+            color: var(--text);
+        }
+
+        .scroll-hint {
+            font-size: 11px;
+            letter-spacing: .12em;
+            color: var(--dim);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .scroll-chevrons {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .scroll-chevrons span {
+            display: block;
+            font-family: var(--mono);
+            font-size: 10px;
+            color: var(--text);
+            animation: chevPulse 1.2s ease-in-out infinite;
+            line-height: 1;
+        }
+
+        .scroll-chevrons span:nth-child(2) {
+            animation-delay: .2s;
+            opacity: .6;
+        }
+
+        .scroll-chevrons span:nth-child(3) {
+            animation-delay: .4s;
+            opacity: .3;
+        }
+
+        @keyframes chevPulse {
+
+            0%,
+            100% {
+                opacity: .2
+            }
+
+            50% {
+                opacity: 1
+            }
+        }
+
+        /* ══════════════════════════════════════
+       MARQUEE
+    ══════════════════════════════════════ */
+        .marquee-wrap {
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+            overflow: hidden;
+            padding: 12px 0;
+            background: var(--surface);
+            position: relative;
+            z-index: 1;
+            box-shadow: 0 0 20px rgba(51, 255, 51, .03);
+        }
+
+        .marquee-track {
+            display: flex;
+            width: max-content;
+            animation: marqueeScroll 30s linear infinite;
+        }
+
+        .marquee-track:hover {
+            animation-play-state: paused;
+        }
+
+        .marquee-item {
+            font-size: 12px;
+            color: var(--text-dim);
+            padding: 0 24px;
+            white-space: nowrap;
+            letter-spacing: .1em;
+            transition: color .2s, text-shadow .2s;
+        }
+
+        .marquee-item:hover {
+            color: var(--text);
+            text-shadow: 0 0 8px var(--glow);
+        }
+
+        .marquee-item .sep {
+            color: var(--dim);
+            margin-right: 8px;
+        }
+
+        @keyframes marqueeScroll {
+            from {
+                transform: translateX(0);
+            }
+
+            to {
+                transform: translateX(-50%);
+            }
+        }
+
+        /* ══════════════════════════════════════
+       DRAGGABLE WINDOW CSS
+    ══════════════════════════════════════ */
+        .draggable-window-container {
+            border: 1px solid var(--border2);
+            background: var(--surface);
+            box-shadow: 0 0 40px rgba(51, 255, 51, .06), inset 0 0 40px rgba(0, 0, 0, .5);
+            margin: 0 auto;
+            width: 100%;
+            position: relative;
+        }
+
+        .draggable-window-container .terminal-body {
+            padding: 40px;
+        }
+
+        .win-handle {
+            cursor: none;
+            user-select: none;
+        }
+
+        @media (max-width: 768px) {
+            .draggable-window-container .terminal-body {
+                padding: 20px;
+            }
+        }
+
+        /* ══════════════════════════════════════
+       ABOUT
+    ══════════════════════════════════════ */
+        .about-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 80px;
+            align-items: start;
+        }
+
+        .about-left h2 {
+            font-family: var(--vt);
+            font-size: clamp(40px, 5.5vw, 72px);
+            color: var(--text);
+            text-shadow: 0 0 20px var(--glow-strong), 0 0 40px var(--glow);
+            line-height: 1.05;
+            letter-spacing: .04em;
+        }
+
+        .about-left h2 .comment {
+            color: var(--mid);
+            font-size: .55em;
+            display: block;
+            margin-bottom: 8px;
+            letter-spacing: .1em;
+        }
+
+        .about-right p {
+            color: var(--mid);
+            font-size: 13px;
+            line-height: 1.9;
+            margin-bottom: 20px;
+        }
+
+        .about-right p strong {
+            color: var(--text-bright);
+            font-weight: 500;
+            text-shadow: 0 0 6px var(--glow);
+        }
+
+        /* comment style lines */
+        .about-right p::before {
+            content: '# ';
+            color: var(--dim);
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1px;
+            background: var(--border);
+            margin-top: 40px;
+            border: 1px solid var(--border);
+        }
+
+        .stat {
+            background: var(--surface);
+            padding: 24px 16px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            cursor: none;
+            transition: background .2s;
+        }
+
+        .stat::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, transparent 40%, rgba(51, 255, 51, .03));
+            pointer-events: none;
+        }
+
+        .stat:hover {
+            background: var(--surface2);
+            box-shadow: inset 0 0 20px rgba(51, 255, 51, .05);
+        }
+
+        .stat-num {
+            font-family: var(--vt);
+            font-size: 52px;
+            color: var(--text);
+            line-height: 1;
+            text-shadow: 0 0 16px var(--glow-strong);
+            transition: text-shadow .3s;
+        }
+
+        .stat:hover .stat-num {
+            text-shadow: 0 0 30px var(--glow-strong), 0 0 60px var(--glow);
+        }
+
+        .stat-label {
+            font-size: 10px;
+            letter-spacing: .14em;
+            color: var(--text-dim);
+            margin-top: 4px;
+            text-transform: uppercase;
+        }
+
+        /* ══════════════════════════════════════
+       SKILLS — file tree style
+    ══════════════════════════════════════ */
+        .skills-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1px;
+            background: var(--border);
+            border: 1px solid var(--border);
+        }
+
+        @media (max-width: 1024px) {
+            .skills-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .skill-cell {
+            background: var(--surface);
+            padding: 28px 24px;
+            position: relative;
+            overflow: hidden;
+            transition: background .2s;
+        }
+
+        .skill-cell::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 2px;
+            height: 0;
+            background: var(--text);
+            box-shadow: 0 0 8px var(--glow);
+            transition: height .4s cubic-bezier(.16, 1, .3, 1);
+        }
+
+        .skill-cell:hover {
+            background: var(--surface2);
+        }
+
+        .skill-cell:hover::before {
+            height: 100%;
+        }
+
+        /* scan shimmer */
+        .skill-cell::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 40%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(51, 255, 51, .04), transparent);
+            transition: left .5s ease;
+        }
+
+        .skill-cell:hover::after {
+            left: 160%;
+        }
+
+        .skill-cat {
+            font-size: 10px;
+            letter-spacing: .18em;
+            text-transform: uppercase;
+            color: var(--text-bright);
+            margin-bottom: 16px;
+            text-shadow: 0 0 8px var(--glow);
+        }
+
+        .skill-cat::before {
+            content: '~/';
+            color: var(--dim);
+        }
+
+        .skill-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .tag {
+            font-size: 11px;
+            padding: 4px 10px;
+            border: 1px solid var(--border2);
+            color: var(--mid);
+            background: var(--bg2);
+            transition: all .15s;
+            cursor: none;
+            letter-spacing: .03em;
+        }
+
+        .tag:hover {
+            border-color: var(--text);
+            color: var(--text-bright);
+            background: var(--surface2);
+            text-shadow: 0 0 6px var(--glow);
+            transform: translateY(-2px);
+            box-shadow: 0 0 8px var(--glow);
+        }
+
+        /* ══════════════════════════════════════
+       PROJECTS
+    ══════════════════════════════════════ */
+        .projects-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 8px;
+        }
+
+        .projects-count {
+            font-size: 11px;
+            color: var(--text-dim);
+            letter-spacing: .1em;
+        }
+
+        .projects-count::before {
+            content: '// ';
+            color: var(--dim);
+        }
+
+        .project-item {
+            border-top: 1px solid var(--border);
+            display: grid;
+            grid-template-columns: 72px 1fr auto;
+            gap: 0 44px;
+            padding: 36px 0;
+            align-items: start;
+            cursor: none;
+            position: relative;
+        }
+
+        .project-item:last-child {
+            border-bottom: 1px solid var(--border);
+        }
+
+        .project-item::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, var(--surface) 0%, transparent 100%);
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform .45s cubic-bezier(.16, 1, .3, 1);
+            z-index: -1;
+            margin: 0 -48px;
+            padding: 0 48px;
+        }
+
+        .project-item:hover::before {
+            transform: scaleX(1);
+        }
+
+        .project-num {
+            font-family: var(--vt);
+            font-size: 22px;
+            color: var(--dim);
+            padding-top: 4px;
+            transition: color .2s, text-shadow .2s;
+            letter-spacing: .05em;
+        }
+
+        .project-item:hover .project-num {
+            color: var(--text);
+            text-shadow: 0 0 12px var(--glow-strong);
+        }
+
+        .project-body h3 {
+            font-family: var(--vt);
+            font-size: clamp(28px, 3.5vw, 44px);
+            line-height: 1.1;
+            letter-spacing: .05em;
+            color: var(--text);
+            margin-bottom: 10px;
+            text-shadow: 0 0 0 transparent;
+            transition: text-shadow .25s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .project-item:hover .project-body h3 {
+            text-shadow: 0 0 20px var(--glow-strong), 0 0 40px var(--glow);
+        }
+
+        .project-body h3 .arrow {
+            font-size: .65em;
+            color: var(--text-dim);
+            opacity: 0;
+            transform: translateX(-8px);
+            transition: opacity .3s, transform .3s;
+        }
+
+        .project-item:hover .project-body h3 .arrow {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .project-desc {
+            color: var(--mid);
+            font-size: 13px;
+            line-height: 1.75;
+            max-width: 600px;
+            margin-bottom: 18px;
+        }
+
+        .project-tech {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .tech-chip {
+            font-size: 10px;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            padding: 3px 10px;
+            border: 1px solid var(--border2);
+            color: var(--text-dim);
+            background: var(--surface);
+            transition: all .15s;
+        }
+
+        .project-item:hover .tech-chip {
+            border-color: var(--muted);
+            color: var(--mid);
+        }
+
+        .tech-chip:hover {
+            border-color: var(--text) !important;
+            color: var(--text-bright) !important;
+            box-shadow: 0 0 8px var(--glow);
+        }
+
+        .project-links {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            align-items: flex-end;
+            padding-top: 4px;
+            min-width: 80px;
+        }
+
+        .project-link {
+            font-size: 10px;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            transition: color .15s, gap .2s, text-shadow .15s;
+            white-space: nowrap;
+        }
+
+        .project-link::before {
+            content: '[';
+            color: var(--dim);
+        }
+
+        .project-link::after {
+            content: ']';
+            color: var(--dim);
+        }
+
+        .project-link svg {
+            width: 11px;
+            height: 11px;
+            transition: transform .2s;
+        }
+
+        .project-link:hover {
+            color: var(--text-bright);
+            gap: 12px;
+            text-shadow: 0 0 8px var(--glow);
+        }
+
+        .project-link:hover svg {
+            transform: translate(2px, -2px);
+        }
+
+        /* ══════════════════════════════════════
+       EDUCATION
+    ══════════════════════════════════════ */
+        .edu-block {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2px;
+            background: var(--border);
+            border: 1px solid var(--border);
+        }
+
+        .edu-cell {
+            background: var(--surface);
+            padding: 40px;
+            transition: background .2s;
+            position: relative;
+        }
+
+        .edu-cell:hover {
+            background: var(--surface2);
+        }
+
+        .edu-cell.wide {
+            grid-column: span 2;
+        }
+
+        .edu-year {
+            font-size: 10px;
+            letter-spacing: .2em;
+            text-transform: uppercase;
+            color: var(--text-bright);
+            margin-bottom: 14px;
+            text-shadow: 0 0 6px var(--glow);
+        }
+
+        .edu-year::before {
+            content: '[ ';
+            color: var(--dim);
+        }
+
+        .edu-year::after {
+            content: ' ]';
+            color: var(--dim);
+        }
+
+        .edu-cell h3 {
+            font-family: var(--vt);
+            font-size: 28px;
+            color: var(--text);
+            margin-bottom: 6px;
+            letter-spacing: .04em;
+        }
+
+        .edu-cell p {
+            color: var(--mid);
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+
+
+        .courses-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 16px;
+        }
+
+        .course-chip {
+            font-size: 11px;
+            letter-spacing: .06em;
+            padding: 5px 14px;
+            border: 1px solid var(--border2);
+            color: var(--mid);
+            background: var(--bg2);
+            transition: all .2s;
+            cursor: none;
+        }
+
+        .course-chip:hover {
+            border-color: var(--text);
+            color: var(--text-bright);
+            text-shadow: 0 0 6px var(--glow);
+            box-shadow: 0 0 8px var(--glow);
+            transform: translateY(-2px);
+        }
+
+        /* ══════════════════════════════════════
+       CONTACT
+    ══════════════════════════════════════ */
+        #contact {
+            text-align: center;
+            overflow: hidden;
+        }
+
+        #contact .section-label {
+            justify-content: center;
+        }
+
+        #contact h2 {
+            font-family: var(--vt);
+            font-size: clamp(56px, 9vw, 130px);
+            line-height: .9;
+            letter-spacing: .04em;
+            color: var(--text);
+            text-shadow: 0 0 30px var(--glow-strong), 0 0 60px var(--glow);
+            margin: 28px 0 56px;
+        }
+
+        #contact h2 .hl {
+            color: var(--text-bright);
+        }
+
+        .contact-links {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .contact-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 22px;
+            border: 1px solid var(--border2);
+            font-size: 11px;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            color: var(--mid);
+            text-decoration: none;
+            background: var(--surface);
+            transition: all .2s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .contact-link::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: var(--text);
+            transform: scaleY(0);
+            transform-origin: bottom;
+            transition: transform .3s cubic-bezier(.16, 1, .3, 1);
+            z-index: 0;
+        }
+
+        .contact-link>* {
+            position: relative;
+            z-index: 1;
+            transition: color .2s;
+        }
+
+        .contact-link:hover::before {
+            transform: scaleY(1);
+        }
+
+        .contact-link:hover {
+            border-color: var(--text);
+            color: var(--bg);
+        }
+
+        .contact-link svg {
+            width: 13px;
+            height: 13px;
+        }
+
+        /* ══════════════════════════════════════
+       FOOTER
+    ══════════════════════════════════════ */
+        footer {
+            padding: 28px 48px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        footer span {
+            font-size: 10px;
+            letter-spacing: .1em;
+            color: var(--text-dim);
+        }
+
+        footer span strong {
+            color: var(--mid);
+        }
+
+        footer .prompt-line {
+            color: var(--mid);
+        }
+
+        footer .prompt-line::after {
+            content: '_';
+            animation: cursorBlink .8s step-end infinite;
+            color: var(--text);
+        }
+
+        /* ══════════════════════════════════════
+       SCROLL REVEAL
+    ══════════════════════════════════════ */
+        .reveal {
+            opacity: 0;
+            transform: translateY(24px);
+            transition: opacity .7s ease, transform .7s ease;
+        }
+
+        .reveal.from-left {
+            transform: translateX(-30px);
+        }
+
+        .reveal.from-right {
+            transform: translateX(30px);
+        }
+
+        .reveal.scale-in {
+            transform: scale(.97);
+        }
+
+        .reveal.visible {
+            opacity: 1;
+            transform: none;
+        }
+
+        /* ══════════════════════════════════════
+       GLITCH on hover for big text
+    ══════════════════════════════════════ */
+        .glitch-hover {
+            position: relative;
+        }
+
+        .glitch-hover:hover {
+            animation: glitch .3s steps(2) infinite;
+        }
+
+        @keyframes glitch {
+            0% {
+                text-shadow: 2px 0 var(--red), -2px 0 var(--cyan);
+            }
+
+            25% {
+                text-shadow: -2px 0 var(--red), 2px 0 var(--cyan);
+            }
+
+            50% {
+                text-shadow: 2px 2px var(--red), -2px -2px var(--cyan);
+            }
+
+            75% {
+                text-shadow: -2px 0 var(--cyan), 2px 0 var(--red);
+            }
+
+            100% {
+                text-shadow: 0 0 20px var(--glow-strong), 0 0 40px var(--glow);
+            }
+        }
+
+        /* ══════════════════════════════════════
+       MOBILE
+    ══════════════════════════════════════ */
+        @media (max-width: 768px) {
+            nav {
+                padding: 14px 20px;
+            }
+
+            .nav-links {
+                display: none;
+            }
+
+            #hero,
+            .s-pad,
+            footer {
+                padding-left: 20px;
+                padding-right: 20px;
+            }
+
+            .about-grid {
+                grid-template-columns: 1fr;
+                gap: 40px;
+            }
+
+            .skills-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .about-right p::before {
+                content: '';
+            }
+
+            .project-item {
+                grid-template-columns: 1fr;
+            }
+
+            .project-num {
+                display: none;
+            }
+
+            .project-links {
+                flex-direction: row;
+                align-items: flex-start;
+                margin-top: 12px;
+            }
+
+            .edu-block {
+                grid-template-columns: 1fr;
+            }
+
+            .edu-cell.wide {
+                grid-column: span 1;
+            }
+
+            footer {
+                flex-direction: column;
+                gap: 8px;
+                text-align: center;
+            }
+        }
+
+        /* ══════════════════════════════════════
+       FAST SCROLL GLITCH
+    ══════════════════════════════════════ */
+        body.scroll-glitch .terminal-body,
+        body.scroll-glitch .hero-name,
+        body.scroll-glitch .s-h2,
+        body.scroll-glitch .project-body h3,
+        body.scroll-glitch .about-left h2 {
+            animation: glitch 0.15s steps(2) infinite;
+            transform: skewX(var(--skew-deg, 0deg));
+            transition: transform 0.1s ease;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- SPLASH SCREEN -->
+    <div id="splash">
+        <canvas id="splash-matrix"
+            style="position:absolute;inset:0;z-index:1;opacity:.08;pointer-events:none;"></canvas>
+        <div id="splash-inner">
+            <pre id="splash-ascii">
+ ███████╗██████╗  █████╗ ██████╗ ███████╗██╗  ██╗
+ ██╔════╝██╔══██╗██╔══██╗██╔══██╗██╔════╝██║  ██║
+ ███████╗██████╔╝███████║██████╔╝███████╗███████║
+ ╚════██║██╔═══╝ ██╔══██║██╔══██╗╚════██║██╔══██║
+ ███████║██║     ██║  ██║██║  ██║███████║██║  ██║
+ ╚══════╝╚═╝     ╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝
+      </pre>
+            <div id="splash-role">Flutter Dev &nbsp;<span>//</span>&nbsp; Django Engineer &nbsp;<span>//</span>&nbsp; CS
+                Student</div>
+            <div id="splash-log-wrap">
+                <div id="splash-log-bar">
+                    <div class="s-dot r"></div>
+                    <div class="s-dot y"></div>
+                    <div class="s-dot g"></div>
+                    <div id="splash-log-title">system_init — portfolio_os v1.0.0</div>
+                </div>
+                <div id="splash-log"></div>
+            </div>
+            <div id="splash-progress-wrap">
+                <div id="splash-progress-label">
+                    <span id="splash-progress-text">initializing...</span>
+                    <span id="splash-pct">0%</span>
+                </div>
+                <div id="splash-progress-track">
+                    <div id="splash-progress-fill"></div>
+                </div>
+            </div>
+            <div id="splash-prompt">&#9610; press any key to continue &#9610;</div>
+        </div>
+    </div>
+
+    <!-- LOADER (legacy shell) -->
+    <div id="loader" style="display:none;">
+        <div id="boot-log"></div>
+    </div>
+
+    <!-- PROGRESS -->
+    <div id="progress-bar"></div>
+    <input type="text" id="cli-hidden-input" autocomplete="off" spellcheck="false"
+        style="opacity:0; position:fixed; left:-9999px; top:-9999px; pointer-events:none;">
+
+    <!-- CRT SCANLINE SWEEP -->
+    <div id="scanline"></div>
+
+    <!-- CURSOR -->
+    <div id="cursor"></div>
+    <div id="cursor-ring"></div>
+    <canvas id="cursor-dot-trail"></canvas>
+
+    <!-- MATRIX BG -->
+    <canvas id="matrix-canvas"></canvas>
+
+    <!-- PARTICLE BG -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- NAV -->
+    <nav id="main-nav">
+        <a href="#" class="nav-logo">
+            <span class="prompt">sparsh@portfolio</span>:<span style="color:var(--text-bright)">~</span>$&nbsp;<span
+                class="blink">▊</span>
+        </a>
+        <ul class="nav-links">
+            <li><a href="#" id="mute-btn" onclick="toggleMute(); return false;" class="nav-link"
+                    style="color:var(--text-bright); text-shadow:0 0 10px var(--glow-strong);">[🔊 SND:ON]</a></li>
+            <li><a href="#about" class="nav-link">about</a></li>
+            <li><a href="#skills" class="nav-link">skills</a></li>
+            <li><a href="#projects" class="nav-link">work</a></li>
+            <li><a href="#education" class="nav-link">edu</a></li>
+            <li><a href="#contact" class="nav-link">contact</a></li>
+        </ul>
+    </nav>
+
+    <!-- HERO -->
+    <section id="hero">
+        <div class="hero-content">
+
+            <div class="terminal-window">
+                <div class="terminal-bar">
+                    <div class="t-dot red"></div>
+                    <div class="t-dot yellow"></div>
+                    <div class="t-dot green"></div>
+                    <div class="t-title">sparsh@portfolio — bash — 80×24</div>
+                </div>
+                <div class="terminal-body" id="terminal-body">
+                    <!-- filled by JS -->
+                </div>
+            </div>
+
+            <div class="hero-name glitch-hover" id="hero-name">
+                <span id="hero-first" style="display:block; opacity:0"></span>
+                <span id="hero-last" style="display:block; opacity:0; color:var(--text-bright);"></span>
+            </div>
+
+            <div class="hero-role">
+                <span class="bracket">[</span>
+                <span class="role-text" id="hero-role-text"></span>
+                <span class="bracket">]</span>
+            </div>
+
+            <div class="hero-cta" id="hero-cta" style="opacity:0">
+                <a href="#projects" class="btn btn-primary">./view_work.sh</a>
+                <a href="/cdn-cgi/l/email-protection#1566657467667d74767d74676c742d232121557278747c793b767a78"
+                    class="btn btn-ghost">./contact.sh</a>
+            </div>
+
+        </div>
+
+        <div class="hero-footer">
+            <div class="hero-footer-left">
+                <span class="dim" style="color:var(--dim)">status: </span>
+                <span class="ok">[ ONLINE ]</span>&nbsp;·&nbsp;
+                <strong>Manipal University Jaipur</strong>
+            </div>
+            <div class="scroll-hint">
+                <div class="scroll-chevrons">
+                    <span>v</span><span>v</span><span>v</span>
+                </div>
+                scroll
+            </div>
+        </div>
+    </section>
+
+    <!-- MARQUEE -->
+    <div class="marquee-wrap">
+        <div class="marquee-track" id="marquee-track"></div>
+    </div>
+
+    <!-- ABOUT -->
+    <section id="about" class="s-pad">
+        <div class="draggable-window-container window-draggable" id="win-about">
+            <div class="terminal-bar win-handle">
+                <div class="t-dot red"></div>
+                <div class="t-dot yellow"></div>
+                <div class="t-dot green"></div>
+                <div class="t-title">~/about.md</div>
+            </div>
+            <div class="terminal-body about-grid">
+                <div class="about-left">
+                    <p class="section-label reveal"><span class="num">02</span>&nbsp;about.md</p>
+                    <h2 class="reveal from-left">
+                        <span class="comment">/* who i am */</span>
+                        Building things<br>that matter
+                    </h2>
+                </div>
+                <div class="about-right">
+                    <p class="reveal">I'm a <strong>Computer Science student</strong> at Manipal University Jaipur
+                        (Expected 2027), specialising in Flutter mobile development and Django backend engineering.</p>
+                    <p class="reveal">I care about architecture as much as aesthetics — every project I ship uses
+                        <strong>Clean Architecture, SOLID principles</strong>, and real-world patterns like RBAC, async
+                        task queues, and event-driven UI.</p>
+                    <p class="reveal">When I'm not coding, you'll find me on LeetCode, exploring new libraries, or
+                        turning product ideas into working prototypes.</p>
+                    <div class="stats-row reveal scale-in">
+                        <div class="stat">
+                            <div class="stat-num" data-count="3">0</div>
+                            <div class="stat-label">projects_shipped</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-num" data-count="5" data-suffix="+">0</div>
+                            <div class="stat-label">tech_stacks</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SKILLS -->
+    <section id="skills" class="s-pad">
+        <div class="draggable-window-container window-draggable" id="win-skills">
+            <div class="terminal-bar win-handle">
+                <div class="t-dot red"></div>
+                <div class="t-dot yellow"></div>
+                <div class="t-dot green"></div>
+                <div class="t-title">sys_monitor --skills</div>
+            </div>
+            <div class="terminal-body">
+                <p class="section-label reveal"><span class="num">03</span>&nbsp;skills.json</p>
+                <h2 class="s-h2 reveal">ls -la ./skills/</h2>
+                <div class="skills-grid reveal scale-in">
+                    <div class="skill-cell">
+                        <div class="skill-cat">languages</div>
+                        <div class="skill-tags">
+                            <span class="tag">Python</span><span class="tag">Dart</span><span
+                                class="tag">TypeScript</span><span class="tag">Java</span><span class="tag">C /
+                                C++</span><span class="tag">SQL</span>
+                        </div>
+                    </div>
+                    <div class="skill-cell">
+                        <div class="skill-cat">frameworks</div>
+                        <div class="skill-tags">
+                            <span class="tag">Flutter</span><span class="tag">Flutter Bloc</span><span
+                                class="tag">Django</span><span class="tag">REST APIs</span><span
+                                class="tag">Pandas</span><span class="tag">NumPy</span>
+                        </div>
+                    </div>
+                    <div class="skill-cell">
+                        <div class="skill-cat">databases &amp; cloud</div>
+                        <div class="skill-tags">
+                            <span class="tag">Firebase</span><span class="tag">Firestore</span><span
+                                class="tag">FCM</span><span class="tag">PostgreSQL</span><span
+                                class="tag">MySQL</span><span class="tag">Redis</span>
+                        </div>
+                    </div>
+                    <div class="skill-cell">
+                        <div class="skill-cat">dev_tools</div>
+                        <div class="skill-tags">
+                            <span class="tag">Git</span><span class="tag">Docker</span><span
+                                class="tag">Celery</span><span class="tag">Postman</span><span class="tag">Cloud
+                                Functions</span>
+                        </div>
+                    </div>
+                    <div class="skill-cell">
+                        <div class="skill-cat">concepts</div>
+                        <div class="skill-tags">
+                            <span class="tag">Clean Architecture</span><span class="tag">SOLID</span><span
+                                class="tag">OOP</span><span class="tag">RBAC</span><span class="tag">Real-Time
+                                Sync</span><span class="tag">Async</span>
+                        </div>
+                    </div>
+                    <div class="skill-cell">
+                        <div class="skill-cat">learning/</div>
+                        <div class="skill-tags">
+                            <span class="tag">CI/CD</span><span class="tag">GraphQL</span><span class="tag">System
+                                Design</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- PROJECTS -->
+    <section id="projects" class="s-pad">
+        <div class="draggable-window-container window-draggable" id="win-projects">
+            <div class="terminal-bar win-handle">
+                <div class="t-dot red"></div>
+                <div class="t-dot yellow"></div>
+                <div class="t-dot green"></div>
+                <div class="t-title">/var/log/projects.log</div>
+            </div>
+            <div class="terminal-body">
+                <div class="projects-header reveal">
+                    <div>
+                        <p class="section-label"><span class="num">04</span>&nbsp;projects.log</p>
+                        <h2 class="s-h2">cat projects/*</h2>
+                    </div>
+                    <span class="projects-count">3 entries found</span>
+                </div>
+
+                <div class="project-item reveal">
+                    <div class="project-num">01</div>
+                    <div class="project-body">
+                        <h3 class="glitch-hover">Zaiko <span class="arrow">↗</span></h3>
+                        <p class="project-desc">Full-stack real-time inventory management app for small businesses and
+                            households. Event-driven UI, Firestore streams, serverless Cloud Functions, and FCM push
+                            notifications.</p>
+                        <div class="project-tech">
+                            <span class="tech-chip">Flutter</span><span class="tech-chip">Firebase</span><span
+                                class="tech-chip">Flutter Bloc</span><span class="tech-chip">TypeScript</span><span
+                                class="tech-chip">FCM</span><span class="tech-chip">Cloud Functions</span>
+                        </div>
+                    </div>
+                    <div class="project-links">
+                        <a href="https://github.com/sparsh-acharya/inventry_app" target="_blank" class="project-link">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path
+                                    d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22" />
+                            </svg>
+                            GitHub
+                        </a>
+                        <a href="https://appdistribution.firebase.dev/i/4f20b1bd3a02fb50" target="_blank"
+                            class="project-link">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                <polyline points="7 10 12 15 17 10" />
+                                <line x1="12" y1="15" x2="12" y2="3" />
+                            </svg>
+                            APK
+                        </a>
+                    </div>
+                </div>
+
+                <div class="project-item reveal">
+                    <div class="project-num">02</div>
+                    <div class="project-body">
+                        <h3 class="glitch-hover">Ingredify <span class="arrow">↗</span></h3>
+                        <p class="project-desc">Multi-platform recipe app suggesting meals from your available
+                            ingredients. Clean Architecture, SOLID principles, Spoonacular REST API, type-safe error
+                            handling, Flutter Bloc state management.</p>
+                        <div class="project-tech">
+                            <span class="tech-chip">Flutter</span><span class="tech-chip">Flutter Bloc</span><span
+                                class="tech-chip">REST API</span><span class="tech-chip">Clean Arch</span><span
+                                class="tech-chip">SOLID</span>
+                        </div>
+                    </div>
+                    <div class="project-links">
+                        <a href="https://github.com/sparsh-acharya/Recipe-App" target="_blank" class="project-link">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path
+                                    d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22" />
+                            </svg>
+                            GitHub
+                        </a>
+                    </div>
+                </div>
+
+                <div class="project-item reveal">
+                    <div class="project-num">03</div>
+                    <div class="project-body">
+                        <h3 class="glitch-hover">WebDoctor <span class="arrow">↗</span></h3>
+                        <p class="project-desc">Comprehensive telemedicine platform for remote consultations and EHR
+                            management. Real-time video via 100ms API, async tasks with Celery + Redis, robust RBAC
+                            security model.</p>
+                        <div class="project-tech">
+                            <span class="tech-chip">Django</span><span class="tech-chip">PostgreSQL</span><span
+                                class="tech-chip">Celery</span><span class="tech-chip">Redis</span><span
+                                class="tech-chip">100ms Video</span><span class="tech-chip">RBAC</span>
+                        </div>
+                    </div>
+                    <div class="project-links">
+                        <a href="https://github.com/sparsh-acharya/WebDoctor" target="_blank" class="project-link">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path
+                                    d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22" />
+                            </svg>
+                            GitHub
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- EDUCATION -->
+    <section id="education" class="s-pad">
+        <div class="draggable-window-container window-draggable" id="win-education">
+            <div class="terminal-bar win-handle">
+                <div class="t-dot red"></div>
+                <div class="t-dot yellow"></div>
+                <div class="t-dot green"></div>
+                <div class="t-title">cat education.cfg</div>
+            </div>
+            <div class="terminal-body">
+                <p class="section-label reveal"><span class="num">05</span>&nbsp;education.cfg</p>
+                <h2 class="s-h2 reveal">cat ./education.cfg</h2>
+                <div class="edu-block reveal scale-in">
+                    <div class="edu-cell wide">
+                        <div class="edu-year">2023 — 2027 Expected</div>
+                        <h3>Manipal University Jaipur</h3>
+                        <p>B.Tech in Computer Science Engineering</p>
+                    </div>
+
+                    <div class="edu-cell wide">
+                        <div class="edu-year">Relevant Coursework</div>
+                        <div class="courses-list">
+                            <span class="course-chip">Data Structures &amp; Algorithms</span>
+                            <span class="course-chip">Object-Oriented Programming</span>
+                            <span class="course-chip">Database Management Systems</span>
+                            <span class="course-chip">Operating Systems</span>
+                            <span class="course-chip">Computer Networks</span>
+                            <span class="course-chip">Software Engineering</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section id="contact" class="s-pad">
+        <div class="draggable-window-container window-draggable" id="win-contact">
+            <div class="terminal-bar win-handle">
+                <div class="t-dot red"></div>
+                <div class="t-dot yellow"></div>
+                <div class="t-dot green"></div>
+                <div class="t-title">./contact.sh</div>
+            </div>
+            <div class="terminal-body">
+                <p class="section-label reveal"><span class="num">06</span>&nbsp;contact.sh</p>
+                <h2 class="reveal">
+                    <span
+                        style="color:var(--mid);font-family:var(--mono);font-size:.4em;display:block;margin-bottom:8px;letter-spacing:.1em;">$
+                        ./ping sparsh --now</span>
+                    Let's build<br>something <span class="hl">great</span>
+                </h2>
+                <div class="contact-links reveal">
+                    <a href="/cdn-cgi/l/email-protection#ed9e9d8c9f9e858c8e858c9f948cd5dbd9d9ad8a808c8481c38e8280"
+                        class="contact-link">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                            <polyline points="22,6 12,13 2,6" />
+                        </svg>
+                        email
+                    </a>
+                    <a href="https://github.com/sparsh-acharya" target="_blank" class="contact-link">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path
+                                d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22" />
+                        </svg>
+                        github
+                    </a>
+                    <a href="https://leetcode.com/u/sparshacharya8644/" target="_blank" class="contact-link">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="16 18 22 12 16 6" />
+                            <polyline points="8 6 2 12 8 18" />
+                        </svg>
+                        leetcode
+                    </a>
+                    <a href="tel:+918806153300" class="contact-link">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path
+                                d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                        </svg>
+                        call
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer>
+        <span>© 2025 <strong>Sparsh Acharya</strong></span>
+        <span class="prompt-line">sparsh@portfolio:~$&nbsp;</span>
+        <span>Jaipur, IN · Flutter &amp; Django Dev</span>
+    </footer>
+
+    <script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script>
+    <script>
+        /* ═════════════════════════════════════════
+           SOUND ENGINE (WEB AUDIO)
+        ═════════════════════════════════════════ */
+        let audioCtx;
+        let isMuted = false;
+        let humOsc, humGain;
+
+        function initAudio() {
+            if (audioCtx) return;
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new AudioContext();
+
+            humOsc = audioCtx.createOscillator();
+            humGain = audioCtx.createGain();
+            humOsc.type = 'sine';
+            humOsc.frequency.value = 60;
+            humGain.gain.value = isMuted ? 0 : 0.12;
+            humOsc.connect(humGain);
+            humGain.connect(audioCtx.destination);
+            humOsc.start();
+
+            document.querySelectorAll('a, .btn, .t-dot, .win-handle').forEach(el => {
+                el.addEventListener('mouseenter', playHoverBeep);
+            });
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            const btn = document.getElementById('mute-btn');
+            if (btn) btn.innerHTML = isMuted ? '[🔇 SND:OFF]' : '[🔊 SND:ON]';
+            if (humGain && audioCtx) {
+                humGain.gain.setTargetAtTime(isMuted ? 0 : 0.12, audioCtx.currentTime, 0.5);
+            }
+        }
+
+        function playTypingSound() {
+            if (!audioCtx || isMuted || audioCtx.state === 'suspended') return;
+            const bufferSize = audioCtx.sampleRate * 0.02;
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.value = 1000 + Math.random() * 500;
+            const gain = audioCtx.createGain();
+            gain.gain.value = 0.15;
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.02);
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+            noise.start();
+        }
+
+        function playHoverBeep() {
+            if (!audioCtx || isMuted || audioCtx.state === 'suspended') return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(800 + Math.random() * 200, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.02, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.05);
+        }
+
+        function playSuccessSound() {
+            if (!audioCtx || isMuted || audioCtx.state === 'suspended') return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(440, audioCtx.currentTime);
+            osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.1);
+            osc.frequency.setValueAtTime(1760, audioCtx.currentTime + 0.2);
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.5);
+        }
+
+        function playErrorSound() {
+            if (!audioCtx || isMuted || audioCtx.state === 'suspended') return;
+            const osc = audioCtx.createOscillator();
+            const osc2 = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+            osc2.type = 'square';
+            osc2.frequency.setValueAtTime(155, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.8);
+            osc.connect(gain);
+            osc2.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc2.start();
+            osc.stop(audioCtx.currentTime + 0.8);
+            osc2.stop(audioCtx.currentTime + 0.8);
+        }
+
+        function playInvalidSound() {
+            if (!audioCtx || isMuted || audioCtx.state === 'suspended') return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.15);
+            gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.15);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.15);
+        }
+
+        /* ═════════════════════════════════════════
+           SPLASH MATRIX RAIN (on splash only)
+        ═════════════════════════════════════════ */
+        (function () {
+            const sc = document.getElementById('splash-matrix');
+            const sx = sc.getContext('2d');
+            function rsz() { sc.width = window.innerWidth; sc.height = window.innerHeight; }
+            rsz(); window.addEventListener('resize', rsz);
+            const chars = 'アカサタナハマヤラワ0123456789ABCDEF<>{}[]|'.split('');
+            let cols, drops;
+            function init() { cols = Math.floor(sc.width / 16); drops = Array(cols).fill(1); }
+            init(); window.addEventListener('resize', init);
+            setInterval(() => {
+                sx.fillStyle = 'rgba(0,0,0,.06)'; sx.fillRect(0, 0, sc.width, sc.height);
+                sx.font = '13px "Fira Code",monospace';
+                drops.forEach((y, i) => {
+                    const ch = chars[Math.floor(Math.random() * chars.length)];
+                    sx.fillStyle = '#66ff66'; sx.fillText(ch, i * 16, y * 16);
+                    if (y * 16 > sc.height && Math.random() > .975) drops[i] = 0;
+                    drops[i]++;
+                });
+            }, 55);
+        })();
+
+        /* ═════════════════════════════════════════
+           SPLASH SEQUENCE
+        ═════════════════════════════════════════ */
+        const splash = document.getElementById('splash');
+        const splashAscii = document.getElementById('splash-ascii');
+        const splashRole = document.getElementById('splash-role');
+        const splashLogW = document.getElementById('splash-log-wrap');
+        const splashLog = document.getElementById('splash-log');
+        const splashProgW = document.getElementById('splash-progress-wrap');
+        const splashFill = document.getElementById('splash-progress-fill');
+        const splashPct = document.getElementById('splash-pct');
+        const splashTxt = document.getElementById('splash-progress-text');
+        const splashPrompt = document.getElementById('splash-prompt');
+        document.body.classList.add('pre-enter');
+        if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+        window.scrollTo(0, 0);
+
+        const bootEntries = [
+            { t: 0, c: 'dim', text: 'BIOS Date 03/22/26 17:00:00 Ver 4.09' },
+            { t: 150, c: 'dim', text: 'CPU: sparsh_acharya_v1.0 @ 4.20GHz' },
+            { t: 250, c: 'dim', text: 'Memory Testing: 16384K OK' },
+            { t: 400, c: 'dim', text: 'Detecting Primary Master ... [ 1TB NVMe ]' },
+            { t: 550, c: 'dim', text: 'Detecting Primary Slave  ... [ None ]' },
+            { t: 800, c: 'dim', text: 'Press DEL to enter SETUP' },
+            { t: 1800, c: 'dim', text: 'Booting from Primary Master...' },
+            { t: 2000, c: '', text: 'Loading Linux Kernel 6.8.9-portfolio...' },
+            { t: 2200, c: 'ok', text: '  [  OK  ] Kernel loaded successfully.' },
+            { t: 2400, c: '', text: 'Mounting file systems...' },
+            { t: 2600, c: 'ok', text: '  [  OK  ] Mounted /dev/sda1 on /' },
+            { t: 2750, c: 'ok', text: '  [  OK  ] Mounted /dev/sda2 on /home' },
+            { t: 3400, c: 'warn', text: '  [ WAIT ] Initializing network interfaces...' },
+            { t: 4900, c: 'ok', text: '  [  OK  ] Network is ONLINE (eth0)' },
+            { t: 5050, c: '', text: 'Starting Portfolio Daemons...' },
+            { t: 5200, c: 'ok', text: '  [  OK  ] Starting flutter_dev.ko' },
+            { t: 5400, c: 'ok', text: '  [  OK  ] Starting django_backend.service' },
+            { t: 5550, c: 'ok', text: '  [  OK  ] Starting postgresql.service' },
+            { t: 6200, c: 'warn', text: '  [ WAIT ] Verifying security credentials...' },
+            { t: 7500, c: 'ok', text: '  [  OK  ] Identity verified: sparsh_acharya' },
+            { t: 7700, c: 'ok', text: '  [  OK  ] System integrity check passed.' },
+            { t: 8000, c: 'acc', text: '  [ ████ ] ACCESS GRANTED              ████████' },
+        ];
+
+        const progressStages = [
+            { at: 0, pct: 0, label: 'bios init...' },
+            { at: 400, pct: 5, label: 'detecting drives...' },
+            { at: 1800, pct: 15, label: 'booting kernel...' },
+            { at: 2400, pct: 28, label: 'mounting fs...' },
+            { at: 3400, pct: 45, label: 'init network...' },
+            { at: 5050, pct: 60, label: 'starting daemons...' },
+            { at: 5400, pct: 78, label: 'starting database...' },
+            { at: 6200, pct: 88, label: 'verifying security...' },
+            { at: 7500, pct: 98, label: 'system check...' },
+            { at: 8000, pct: 100, label: 'access granted.' },
+        ];
+
+        // Step 1 — show ASCII after short delay
+        setTimeout(() => { splashAscii.classList.add('show'); }, 200);
+        setTimeout(() => { splashRole.classList.add('show'); }, 700);
+        setTimeout(() => { splashLogW.classList.add('show'); splashProgW.classList.add('show'); }, 1000);
+
+        // Step 2 — boot log lines
+        bootEntries.forEach(({ t, c, text }) => {
+            setTimeout(() => {
+                const span = document.createElement('span');
+                span.className = 'sl show ' + c;
+                span.textContent = text;
+                splashLog.appendChild(span);
+                splashLog.scrollTop = splashLog.scrollHeight;
+            }, t + 600);
+        });
+
+        // Step 3 — progress bar
+        progressStages.forEach(({ at, pct, label }) => {
+            setTimeout(() => {
+                animateFill(pct);
+                splashTxt.textContent = label;
+                splashPct.textContent = pct + '%';
+            }, at + 600);
+        });
+
+        function animateFill(target) {
+            const current = parseFloat(splashFill.style.width) || 0;
+            const step = (target - current) / 30;
+            let cur = current;
+            const iv = setInterval(() => {
+                cur = Math.min(cur + step, target);
+                splashFill.style.width = cur + '%';
+                if (cur >= target) clearInterval(iv);
+            }, 16);
+        }
+
+        // Step 4 — show PRESS ANY KEY, then attach listeners
+        let splashDismissed = false;
+        function dismissSplash() {
+            if (splashDismissed) return;
+            splashDismissed = true;
+            initAudio();
+            playSuccessSound();
+            splash.classList.add('exit');
+            setTimeout(() => {
+                splash.classList.add('hidden');
+                document.body.classList.remove('pre-enter');
+                window.scrollTo(0, 0);
+                startHero();
+            }, 700);
+        }
+
+        setTimeout(() => {
+            splashPrompt.classList.add('show');
+        }, 8000 + 600 + 400);
+
+        // Listen globally so key press works even if focus is not on document.
+        window.addEventListener('keydown', dismissSplash, { once: true });
+        window.addEventListener('keypress', dismissSplash, { once: true });
+        window.addEventListener('click', dismissSplash, { once: true });
+        window.addEventListener('touchstart', dismissSplash, { once: true });
+
+        /* ═════════════════════════════════════════
+           HERO TERMINAL TYPING
+        ═════════════════════════════════════════ */
+        function startHero() {
+            const tb = document.getElementById('terminal-body');
+
+            const cmds = [
+                { prompt: 'sparsh@portfolio:~$', cmd: 'whoami', out: ['<span class="hl">sparsh_acharya</span> — Flutter Dev · Django Engineer · CS Student'] },
+                {
+                    prompt: 'sparsh@portfolio:~$', cmd: 'cat info.txt', out: [
+                        'Location : <span class="hl">Jaipur, India</span>',
+                        'Uni      : <span class="hl">Manipal University Jaipur</span>',
+                        'Status   : <span style="color:var(--text)">[ OPEN TO OPPORTUNITIES ]</span>',
+                    ]
+                },
+            ];
+
+            let delay = 0;
+            cmds.forEach(({ prompt, cmd, out }) => {
+                // Prompt line
+                setTimeout(() => {
+                    const line = document.createElement('div');
+                    line.className = 't-line';
+                    line.innerHTML = `<span class="t-prompt">${prompt}&nbsp;</span><span class="t-cmd" id="typing-target-${delay}"></span>`;
+                    tb.appendChild(line);
+                    typeText(document.getElementById(`typing-target-${delay}`), cmd, 38);
+                }, delay);
+                delay += cmd.length * 38 + 200;
+
+                out.forEach(o => {
+                    const d2 = delay;
+                    setTimeout(() => {
+                        const out = document.createElement('div');
+                        out.className = 't-output';
+                        out.innerHTML = o;
+                        tb.appendChild(out);
+                    }, d2);
+                    delay += 120;
+                });
+                delay += 200;
+            });
+
+            // Interactive CLI Init
+            setTimeout(() => {
+                initInteractiveCLI(tb);
+            }, delay);
+
+            // Name reveal
+            setTimeout(() => {
+                const first = document.getElementById('hero-first');
+                const last = document.getElementById('hero-last');
+                first.style.opacity = '0';
+                last.style.opacity = '0';
+                typeText(first, 'SPARSH', 80, () => {
+                    first.style.opacity = '1';
+                    setTimeout(() => {
+                        typeText(last, 'ACHARYA', 80);
+                        last.style.opacity = '1';
+                    }, 200);
+                });
+                first.style.opacity = '1';
+            }, delay + 300);
+
+            // Role typewriter
+            const roles = ['Flutter Developer', 'Django Engineer', 'Full-Stack Dev', 'CS Student @MUJ'];
+            let roleIdx = 0;
+            const roleEl = document.getElementById('hero-role-text');
+            function cycleRole() {
+                const target = roles[roleIdx % roles.length];
+                typeText(roleEl, target, 60, () => {
+                    setTimeout(() => {
+                        eraseText(roleEl, 40, () => {
+                            roleIdx++;
+                            setTimeout(cycleRole, 300);
+                        });
+                    }, 2000);
+                });
+            }
+            setTimeout(cycleRole, delay + 1600);
+
+            // CTA reveal
+            setTimeout(() => {
+                document.getElementById('hero-cta').style.opacity = '1';
+                document.getElementById('hero-cta').style.animation = 'fadeUp .5s forwards';
+            }, delay + 2200);
+        }
+
+        function typeText(el, text, speed, cb) {
+            let i = 0;
+            el.textContent = '';
+            const iv = setInterval(() => {
+                el.textContent += text[i++];
+                if (el.id !== 'hero-role-text') playTypingSound();
+                if (i >= text.length) { clearInterval(iv); cb && cb(); }
+            }, speed);
+        }
+        function eraseText(el, speed, cb) {
+            const iv = setInterval(() => {
+                el.textContent = el.textContent.slice(0, -1);
+                if (!el.textContent.length) { clearInterval(iv); cb && cb(); }
+            }, speed);
+        }
+
+        /* ═════════════════════════════════════════
+           MARQUEE
+        ═════════════════════════════════════════ */
+        const marqueeItems = [
+            'Flutter', 'Django', 'Firebase', 'PostgreSQL', 'Clean Architecture',
+            'SOLID Principles', 'Flutter Bloc', 'REST APIs', 'Real-Time Sync',
+            'Full-Stack Dev', 'MUJ · Jaipur', 'TypeScript', 'Redis',
+        ];
+        const track = document.getElementById('marquee-track');
+        [...marqueeItems, ...marqueeItems].forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'marquee-item';
+            div.innerHTML = `<span class="sep">&gt;&gt;</span>${item}`;
+            track.appendChild(div);
+        });
+
+        /* ═════════════════════════════════════════
+           CURSOR
+        ═════════════════════════════════════════ */
+        const cursor = document.getElementById('cursor');
+        const cursorRing = document.getElementById('cursor-ring');
+        let mx = -200, my = -200, rx = -200, ry = -200;
+
+        document.addEventListener('mousemove', e => {
+            mx = e.clientX; my = e.clientY;
+            cursor.style.left = mx + 'px';
+            cursor.style.top = my + 'px';
+        });
+
+        function lerpCursor() {
+            rx += (mx - rx) * .1;
+            ry += (my - ry) * .1;
+            cursorRing.style.left = rx + 'px';
+            cursorRing.style.top = ry + 'px';
+            requestAnimationFrame(lerpCursor);
+        }
+        lerpCursor();
+
+        /* Dot trail */
+        const trailCanvas = document.getElementById('cursor-dot-trail');
+        const trailCtx = trailCanvas.getContext('2d');
+        function resizeTrail() { trailCanvas.width = window.innerWidth; trailCanvas.height = window.innerHeight; }
+        resizeTrail();
+        window.addEventListener('resize', resizeTrail);
+
+        const dots = Array.from({ length: 16 }, () => ({ x: -200, y: -200, age: 0 }));
+        let dHead = 0;
+        function animateTrail() {
+            trailCtx.clearRect(0, 0, trailCanvas.width, trailCanvas.height);
+            dots[dHead] = { x: mx, y: my, age: 0 };
+            dHead = (dHead + 1) % dots.length;
+            dots.forEach(d => {
+                d.age++;
+                const alpha = Math.max(0, 1 - d.age / 22) * .4;
+                const size = Math.max(0, 2.5 - d.age / 14);
+                if (alpha <= 0) return;
+                trailCtx.beginPath();
+                trailCtx.arc(d.x, d.y, size, 0, Math.PI * 2);
+                trailCtx.fillStyle = `rgba(51,255,51,${alpha})`;
+                trailCtx.fill();
+            });
+            requestAnimationFrame(animateTrail);
+        }
+        animateTrail();
+
+        /* ═════════════════════════════════════════
+           MATRIX RAIN
+        ═════════════════════════════════════════ */
+        const matrixCanvas = document.getElementById('matrix-canvas');
+        const mCtx = matrixCanvas.getContext('2d');
+        function resizeMatrix() {
+            matrixCanvas.width = window.innerWidth;
+            matrixCanvas.height = window.innerHeight;
+        }
+        resizeMatrix();
+        window.addEventListener('resize', resizeMatrix);
+
+        const matrixChars = 'アカサタナハマヤラワ0123456789ABCDEF<>{}[]|/\\'.split('');
+        const cols = Math.floor(window.innerWidth / 16);
+        const drops = Array(cols).fill(1);
+
+        let matrixColor = '#66ff66';
+        let matrixSpeed = 50;
+
+        function drawMatrix() {
+            mCtx.fillStyle = 'rgba(0,0,0,.05)';
+            mCtx.fillRect(0, 0, matrixCanvas.width, matrixCanvas.height);
+            mCtx.font = '14px "Fira Code", monospace';
+            mCtx.fillStyle = matrixColor;
+
+            drops.forEach((y, i) => {
+                const char = matrixChars[Math.floor(Math.random() * matrixChars.length)];
+                const x = i * 16;
+                mCtx.globalAlpha = 1.0;
+                mCtx.fillText(char, x, y * 16);
+                if (y * 16 > 20) {
+                    mCtx.globalAlpha = 0.2;
+                    mCtx.fillText(matrixChars[Math.floor(Math.random() * matrixChars.length)], x, (y - 1) * 16);
+                }
+                mCtx.globalAlpha = 1.0;
+                if (y * 16 > matrixCanvas.height && Math.random() > .975) drops[i] = 0;
+                drops[i]++;
+            });
+        }
+        let matrixInterval = setInterval(drawMatrix, 50);
+
+        /* ═════════════════════════════════════════
+           PARTICLE BG (subtle green dots)
+        ═════════════════════════════════════════ */
+        const bgCanvas = document.getElementById('bg-canvas');
+        const bgCtx = bgCanvas.getContext('2d');
+        function resizeBg() { bgCanvas.width = window.innerWidth; bgCanvas.height = window.innerHeight; }
+        resizeBg();
+        window.addEventListener('resize', resizeBg);
+
+        class Particle {
+            constructor() { this.reset(true); }
+            reset(init) {
+                this.x = Math.random() * bgCanvas.width;
+                this.y = init ? Math.random() * bgCanvas.height : bgCanvas.height + 4;
+                this.size = Math.random() * .8 + .2;
+                this.speedY = -(Math.random() * .35 + .05);
+                this.speedX = (Math.random() - .5) * .1;
+                this.opacity = Math.random() * .3 + .05;
+                this.life = 0; this.maxLife = Math.random() * 400 + 200;
+            }
+            update() {
+                this.x += this.speedX; this.y += this.speedY; this.life++;
+                if (this.y < -4 || this.life > this.maxLife) this.reset(false);
+            }
+            draw() {
+                const fade = Math.min(1, Math.min(this.life / 80, (this.maxLife - this.life) / 80));
+                bgCtx.beginPath();
+                bgCtx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                bgCtx.fillStyle = `rgba(51,255,51,${this.opacity * fade})`;
+                bgCtx.fill();
+            }
+        }
+        const particles = Array.from({ length: 60 }, () => new Particle());
+
+        function drawBg() {
+            bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+            particles.forEach(p => { p.update(); p.draw(); });
+            // Mouse connection lines
+            particles.forEach(p => {
+                const dx = p.x - mx, dy = p.y - my;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < 100) {
+                    bgCtx.beginPath();
+                    bgCtx.moveTo(p.x, p.y);
+                    bgCtx.lineTo(mx, my);
+                    bgCtx.strokeStyle = `rgba(51,255,51,${(1 - dist / 100) * 0.06})`;
+                    bgCtx.lineWidth = .5;
+                    bgCtx.stroke();
+                }
+            });
+            requestAnimationFrame(drawBg);
+        }
+        drawBg();
+
+        /* ═════════════════════════════════════════
+           SCROLL EFFECTS
+        ═════════════════════════════════════════ */
+        const progressBar = document.getElementById('progress-bar');
+        const mainNav = document.getElementById('main-nav');
+
+        window.addEventListener('scroll', () => {
+            const pct = window.scrollY / (document.body.scrollHeight - window.innerHeight) * 100;
+            progressBar.style.width = pct + '%';
+            mainNav.classList.toggle('scrolled', window.scrollY > 60);
+        });
+
+        // Reveal on scroll
+        const revealEls = document.querySelectorAll('.reveal');
+        const revealObs = new IntersectionObserver(entries => {
+            entries.forEach((e, i) => {
+                if (e.isIntersecting) {
+                    setTimeout(() => e.target.classList.add('visible'), i * 80);
+                    revealObs.unobserve(e.target);
+                }
+            });
+        }, { threshold: 0.07 });
+        revealEls.forEach(el => revealObs.observe(el));
+
+        // Active nav
+        const allSections = document.querySelectorAll('section[id]');
+        const allNavLinks = document.querySelectorAll('.nav-link');
+        window.addEventListener('scroll', () => {
+            let cur = '';
+            allSections.forEach(s => { if (window.scrollY >= s.offsetTop - 140) cur = s.id; });
+            allNavLinks.forEach(a => {
+                a.classList.toggle('active', a.getAttribute('href') === '#' + cur);
+            });
+        });
+
+        /* ═════════════════════════════════════════
+           COUNTER ANIMATION
+        ═════════════════════════════════════════ */
+        function animateCount(el) {
+            const isF = el.hasAttribute('data-count-float');
+            const target = isF ? parseFloat(el.dataset.countFloat) : parseInt(el.dataset.count);
+            const suffix = el.dataset.suffix || '';
+            const dur = 1400, start = performance.now();
+            (function step(now) {
+                const t = Math.min((now - start) / dur, 1);
+                const ease = t < .5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+                el.textContent = (isF ? (target * ease).toFixed(2) : Math.round(target * ease)) + suffix;
+                if (t < 1) requestAnimationFrame(step);
+            })(start);
+        }
+        const countObs = new IntersectionObserver(entries => {
+            entries.forEach(e => {
+                if (e.isIntersecting) {
+                    e.target.querySelectorAll('[data-count],[data-count-float]').forEach(animateCount);
+                    countObs.unobserve(e.target);
+                }
+            });
+        }, { threshold: 0.3 });
+        document.querySelectorAll('.stats-row').forEach(el => countObs.observe(el));
+
+        /* ═════════════════════════════════════════
+           RANDOM GLITCH on hero name periodically
+        ═════════════════════════════════════════ */
+        const heroNameEl = document.getElementById('hero-name');
+        setInterval(() => {
+            if (Math.random() > .7) {
+                heroNameEl.style.textShadow = `${(Math.random() * 6 - 3)}px 0 #ff3333, ${(Math.random() * -6 + 3)}px 0 #00ffcc`;
+                setTimeout(() => {
+                    heroNameEl.style.textShadow = '';
+                }, 80 + Math.random() * 120);
+            }
+        }, 2500);
+
+        /* ═════════════════════════════════════════
+           DRAGGABLE WINDOWS
+        ═════════════════════════════════════════ */
+        const draggables = document.querySelectorAll('.window-draggable');
+        let zIndexCounter = 100;
+
+        draggables.forEach(win => {
+            const handle = win.querySelector('.win-handle');
+            if (!handle) return;
+
+            let isDragging = false;
+            let startX, startY;
+            let currentX = 0, currentY = 0;
+
+            handle.addEventListener('mousedown', (e) => {
+                if (e.target.classList.contains('t-dot')) {
+                    // Reset position if a window control dot is clicked
+                    currentX = 0;
+                    currentY = 0;
+                    win.style.transition = 'transform 0.35s cubic-bezier(0.2, 1, 0.3, 1)';
+                    win.style.transform = 'translate(0px, 0px)';
+                    setTimeout(() => { win.style.transition = 'none'; }, 350);
+                    return;
+                }
+
+                isDragging = true;
+                startX = e.clientX - currentX;
+                startY = e.clientY - currentY;
+                win.style.transition = 'none'; // Ensure no transition conflicts with dragging
+                win.style.zIndex = ++zIndexCounter;
+                document.body.style.userSelect = 'none'; // prevent text selection
+            });
+
+            document.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                e.preventDefault();
+                currentX = e.clientX - startX;
+                currentY = e.clientY - startY;
+                win.style.transform = `translate(${currentX}px, ${currentY}px)`;
+            });
+
+            document.addEventListener('mouseup', () => {
+                if (isDragging) {
+                    isDragging = false;
+                    document.body.style.userSelect = '';
+                }
+            });
+        });
+
+        /* fadeUp keyframe for CTA */
+        const styleEl = document.createElement('style');
+        styleEl.textContent = `
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+`;
+        document.head.appendChild(styleEl);
+
+        /* ═════════════════════════════════════════
+           INTERACTIVE CLI LOGIC
+        ═════════════════════════════════════════ */
+        let isGaming = false;
+        function initInteractiveCLI(tb) {
+            const hiddenInput = document.getElementById('cli-hidden-input');
+
+            const activeLine = document.createElement('div');
+            activeLine.className = 't-line';
+            activeLine.id = 'active-cli-line';
+            activeLine.style.display = 'block';
+            activeLine.innerHTML = `<span class="t-prompt" style="margin-right:8px;">sparsh@portfolio:~$</span><span class="t-cmd" id="cli-visible-input" style="white-space:pre-wrap;word-break:break-all;"></span>`;
+            tb.appendChild(activeLine);
+
+            const visibleInput = document.getElementById('cli-visible-input');
+
+            let commandHistory = [];
+            let historyIndex = -1;
+
+            function updateCLI() {
+                const val = hiddenInput.value;
+                const pos = hiddenInput.selectionStart || 0;
+                const before = val.substring(0, pos);
+                const after = val.substring(pos);
+
+                visibleInput.innerHTML = '';
+                visibleInput.appendChild(document.createTextNode(before));
+
+                const cursor = document.createElement('span');
+                cursor.className = 'blink';
+                cursor.textContent = '▊';
+                cursor.style.display = 'inline-block';
+                if (after.length > 0) cursor.style.marginRight = '2px';
+
+                visibleInput.appendChild(cursor);
+                visibleInput.appendChild(document.createTextNode(after));
+                tb.scrollTop = tb.scrollHeight;
+            }
+
+            updateCLI();
+
+            document.addEventListener('click', (e) => {
+                if (e.target.closest('#hero')) {
+                    hiddenInput.focus();
+                }
+            });
+            hiddenInput.focus();
+
+            hiddenInput.addEventListener('input', () => {
+                updateCLI();
+                playTypingSound();
+            });
+            hiddenInput.addEventListener('keyup', updateCLI);
+            hiddenInput.addEventListener('click', updateCLI);
+
+            hiddenInput.addEventListener('keydown', (e) => {
+                if (isGaming) { e.preventDefault(); return; }
+                // Also track left/right arrows down so movement feels snappy
+                if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                    setTimeout(updateCLI, 0);
+                }
+
+                if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    if (commandHistory.length > 0) {
+                        if (historyIndex === -1) historyIndex = commandHistory.length - 1;
+                        else if (historyIndex > 0) historyIndex--;
+                        hiddenInput.value = commandHistory[historyIndex];
+                        setTimeout(() => { hiddenInput.selectionStart = hiddenInput.selectionEnd = hiddenInput.value.length; updateCLI(); }, 0);
+                    }
+                }
+
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    if (historyIndex !== -1) {
+                        if (historyIndex < commandHistory.length - 1) {
+                            historyIndex++;
+                            hiddenInput.value = commandHistory[historyIndex];
+                        } else {
+                            historyIndex = -1;
+                            hiddenInput.value = '';
+                        }
+                        setTimeout(() => { hiddenInput.selectionStart = hiddenInput.selectionEnd = hiddenInput.value.length; updateCLI(); }, 0);
+                    }
+                }
+
+                if (e.key === 'Enter') {
+                    const cmdStr = hiddenInput.value.trim();
+                    hiddenInput.value = '';
+                    updateCLI();
+
+                    if (cmdStr && commandHistory[commandHistory.length - 1] !== cmdStr) {
+                        commandHistory.push(cmdStr);
+                    }
+                    historyIndex = -1;
+
+                    const echo = document.createElement('div');
+                    echo.className = 't-line';
+                    echo.innerHTML = `<span class="t-prompt">sparsh@portfolio:~$ </span><span class="t-cmd">${cmdStr}</span>`;
+                    tb.insertBefore(echo, activeLine);
+
+                    if (cmdStr) {
+                        processCommand(cmdStr, tb, activeLine);
+                    }
+                    tb.scrollTop = tb.scrollHeight;
+                }
+            });
+        }
+
+        function processCommand(cmd, tb, activeLine) {
+            const args = cmd.split(' ').filter(x => x);
+            const command = args[0].toLowerCase();
+
+            const print = (html) => {
+                const out = document.createElement('div');
+                out.className = 't-output';
+                out.innerHTML = html;
+                tb.insertBefore(out, activeLine);
+            };
+
+            switch (command) {
+                case 'help':
+                    print('Available commands:<br>' +
+                        '&nbsp;&nbsp;<span class="hl">whoami</span>   - display current user identity<br>' +
+                        '&nbsp;&nbsp;<span class="hl">ls</span>       - list directory contents<br>' +
+                        '&nbsp;&nbsp;<span class="hl">cat</span>      - read a file (e.g. cat about.md)<br>' +
+                        '&nbsp;&nbsp;<span class="hl">cd</span>       - change directory (e.g. cd projects)<br>' +
+                        '&nbsp;&nbsp;<span class="hl">clear</span>    - clear terminal output<br>' +
+                        '&nbsp;&nbsp;<span class="hl">sudo</span>     - execute a command as superuser');
+                    break;
+                case 'whoami':
+                    print('<span class="hl">visitor</span>');
+                    break;
+                case 'ls':
+                    print('about.md&nbsp;&nbsp;&nbsp;skills.json&nbsp;&nbsp;&nbsp;<span style="color:#2b82ff; font-weight:bold;">projects/</span>&nbsp;&nbsp;education.cfg&nbsp;&nbsp;&nbsp;contact.sh&nbsp;&nbsp;&nbsp;<span style="color:var(--dim)">.env</span>');
+                    break;
+                case 'clear':
+                    tb.innerHTML = '';
+                    tb.appendChild(activeLine);
+                    break;
+                case 'cat':
+                    if (args[1] === 'about.md') {
+                        print('Building things that matter. Check the <a href="#about" style="color:var(--text-bright)">#About</a> section.');
+                    } else if (args[1] === 'skills.json') {
+                        print('{ "skills": ["Flutter", "Django", "Firebase", "PostgreSQL"] }');
+                    } else if (args[1] === 'education.cfg') {
+                        print('UNI="Manipal University Jaipur"');
+                    } else if (args[1] === 'contact.sh') {
+                        print('echo "Contact me on GitHub or LinkedIn!"');
+                    } else if (args[1] === '.env') {
+                        print('<div style="color:var(--dim)"># HIDDEN EASTER EGGS</div><span class="hl">matrix</span> - toggle matrix rain protocol<br><span class="hl">hack</span>   - simulate system breach<br><span class="hl">snake</span>  - play classic snake game<br><span class="hl">sudo</span>   - [REDACTED]');
+                    } else if (!args[1]) {
+                        print(`cat: missing file operand`);
+                    } else {
+                        print(`cat: ${args[1]}: No such file or directory`);
+                    }
+                    break;
+                case 'cd':
+                    if (args[1]) {
+                        const targetId = args[1].replace('/', '').replace('.md', '').replace('.json', '').replace('.cfg', '').replace('.sh', '');
+                        const target = document.getElementById(targetId);
+                        if (target || targetId === 'work') {
+                            const elm = target || document.getElementById('projects');
+                            elm.scrollIntoView({ behavior: 'smooth' });
+                        } else {
+                            print(`cd: ${args[1]}: No such file or directory`);
+                        }
+                    } else {
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                    break;
+                case 'sudo':
+                    if (args[1] === 'rm' && args[2] === '-rf' && (args[3] === '/' || args[3] === '/*')) {
+                        print('<span style="color:red">rm: it is dangerous to operate recursively on /</span><br><span style="color:red">rm: use --no-preserve-root to override this failsafe</span>');
+                        document.body.style.animation = 'glitch .2s 5 forwards';
+                        setTimeout(() => { document.body.style.animation = ''; }, 1000);
+                    } else {
+                        print(`[sudo] password for visitor: `);
+                        setTimeout(() => {
+                            print('Sorry, try again.');
+                            tb.scrollTop = tb.scrollHeight;
+                        }, 1000);
+                    }
+                    break;
+                case 'matrix':
+                    if (args.length === 1) {
+                        print('Initializing matrix override protocol...');
+                        if (typeof matrixInterval !== 'undefined') {
+                            clearInterval(matrixInterval);
+                            matrixSpeed = 15;
+                            matrixInterval = setInterval(drawMatrix, matrixSpeed);
+                            const mc = document.getElementById('matrix-canvas');
+                            if (mc) {
+                                mc.style.transition = 'opacity 1.5s ease-in-out';
+                                mc.style.opacity = '0.4';
+                            }
+                        }
+                    } else {
+                        let opacitySet = false;
+                        let colorSet = false;
+                        let reset = false;
+
+                        for (let i = 1; i < args.length; i++) {
+                            if (args[i] === '-reset') {
+                                matrixColor = '#66ff66';
+                                matrixSpeed = 50;
+                                if (typeof matrixInterval !== 'undefined') {
+                                    clearInterval(matrixInterval);
+                                    matrixInterval = setInterval(drawMatrix, matrixSpeed);
+                                }
+                                const mc = document.getElementById('matrix-canvas');
+                                if (mc) mc.style.opacity = '0.1'; // Return to normal dim state
+                                reset = true;
+                            }
+                            else if (args[i] === '-o' && args[i + 1]) {
+                                const val = parseFloat(args[i + 1]);
+                                if (!isNaN(val) && val >= 0 && val <= 1) {
+                                    const mc = document.getElementById('matrix-canvas');
+                                    if (mc) mc.style.opacity = val.toString();
+                                    opacitySet = val;
+                                    i++;
+                                } else {
+                                    print('matrix: invalid opacity value. Use 0.0 to 1.0.');
+                                    return;
+                                }
+                            }
+                            else if (args[i] === '-c' && args[i + 1]) {
+                                const val = args[i + 1];
+                                if (/^#([0-9A-F]{3}){1,2}$/i.test(val) || /^[a-zA-Z]+$/.test(val)) {
+                                    matrixColor = val;
+                                    colorSet = val;
+                                    i++;
+                                } else {
+                                    print('matrix: invalid color. Example: -c #ff0000 or -c red');
+                                    return;
+                                }
+                            }
+                        }
+
+                        if (reset) {
+                            print('Matrix reset to default values.');
+                        } else {
+                            let msg = 'Matrix updated:';
+                            if (opacitySet !== false) msg += ` opacity=${opacitySet}`;
+                            if (colorSet !== false) msg += ` color=${colorSet}`;
+                            print(msg);
+                        }
+                    }
+                    break;
+                case 'snake':
+                    if (isGaming) return;
+                    isGaming = true;
+                    activeLine.style.display = 'none';
+                    document.getElementById('cli-hidden-input').blur();
+
+                    const gameBoard = document.createElement('pre');
+                    gameBoard.style.fontFamily = 'var(--mono)';
+                    gameBoard.style.fontSize = 'clamp(10px, 2vw, 14px)';
+                    gameBoard.style.lineHeight = '1.2';
+                    gameBoard.style.color = 'var(--text-bright)';
+                    gameBoard.style.whiteSpace = 'pre';
+                    tb.appendChild(gameBoard);
+
+                    const w = 30;
+                    const h = 15;
+                    let snake = [{ x: 15, y: 7 }, { x: 14, y: 7 }, { x: 13, y: 7 }];
+                    let dir = { x: 1, y: 0 };
+                    let nextDir = { x: 1, y: 0 };
+                    let food = { x: Math.floor(Math.random() * w), y: Math.floor(Math.random() * h) };
+                    let score = 0;
+                    let loop;
+
+                    const draw = () => {
+                        let out = '';
+                        for (let y = 0; y < h; y++) {
+                            for (let x = 0; x < w; x++) {
+                                if (x === food.x && y === food.y) out += '<span style="color:#ff3333">O</span>';
+                                else {
+                                    let isSnake = false;
+                                    for (let i = 0; i < snake.length; i++) {
+                                        if (snake[i].x === x && snake[i].y === y) {
+                                            out += i === 0 ? '<span style="color:#fff">@</span>' : '#';
+                                            isSnake = true;
+                                            break;
+                                        }
+                                    }
+                                    if (!isSnake) out += '.';
+                                }
+                            }
+                            out += '\n';
+                        }
+                        out += `\nSCORE: ${score} | Use ARROW KEYS to move. Press ESC to quit.`;
+                        gameBoard.innerHTML = out;
+                    };
+
+                    const gameOver = () => {
+                        clearInterval(loop);
+                        document.removeEventListener('keydown', keyHandler);
+                        playInvalidSound();
+                        setTimeout(() => {
+                            gameBoard.innerHTML += `\n\n<span style="color:#ff3333">[GAME OVER]</span> Final Score: ${score}\nPress ENTER to return to terminal.`;
+                            const exitHandler = (e) => {
+                                if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    document.removeEventListener('keydown', exitHandler);
+                                    gameBoard.remove();
+                                    activeLine.style.display = 'block';
+                                    isGaming = false;
+                                    const hi = document.getElementById('cli-hidden-input');
+                                    hi.value = '';
+                                    hi.focus();
+                                    tb.scrollTop = tb.scrollHeight;
+                                }
+                            };
+                            document.addEventListener('keydown', exitHandler);
+                        }, 300);
+                    };
+
+                    const keyHandler = (e) => {
+                        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+                            e.preventDefault();
+                            if (e.key === 'ArrowUp' && dir.y !== 1) nextDir = { x: 0, y: -1 };
+                            if (e.key === 'ArrowDown' && dir.y !== -1) nextDir = { x: 0, y: 1 };
+                            if (e.key === 'ArrowLeft' && dir.x !== 1) nextDir = { x: -1, y: 0 };
+                            if (e.key === 'ArrowRight' && dir.x !== -1) nextDir = { x: 1, y: 0 };
+                        }
+                        if (e.key === 'Escape') gameOver();
+                    };
+                    document.addEventListener('keydown', keyHandler, { passive: false });
+
+                    loop = setInterval(() => {
+                        dir = nextDir;
+                        const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+
+                        if (head.x < 0 || head.x >= w || head.y < 0 || head.y >= h) return gameOver();
+                        for (let i = 0; i < snake.length; i++) {
+                            if (snake[i].x === head.x && snake[i].y === head.y) return gameOver();
+                        }
+
+                        snake.unshift(head);
+
+                        if (head.x === food.x && head.y === food.y) {
+                            score += 10;
+                            playHoverBeep();
+                            food = { x: Math.floor(Math.random() * w), y: Math.floor(Math.random() * h) };
+                        } else {
+                            snake.pop();
+                        }
+                        draw();
+                    }, 100);
+                    draw();
+                    break;
+                case 'hack':
+                    // Lock user scrolling
+                    const preventScrollHack = (e) => {
+                        if (e.type === 'keydown' && !['ArrowUp', 'ArrowDown', ' ', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.key)) return;
+                        e.preventDefault();
+                    };
+                    window.addEventListener('wheel', preventScrollHack, { passive: false });
+                    window.addEventListener('touchmove', preventScrollHack, { passive: false });
+                    window.addEventListener('keydown', preventScrollHack, { passive: false });
+
+                    // Breach effects immediately
+                    playErrorSound();
+                    const alarmInt = setInterval(playErrorSound, 800);
+
+                    // 1. Turn everything red and glitchy
+                    document.documentElement.style.setProperty('--text', '#ff3333');
+                    document.documentElement.style.setProperty('--text-bright', '#ff0000');
+                    document.documentElement.style.setProperty('--glow', 'rgba(255,51,51,0.4)');
+                    document.documentElement.style.setProperty('--glow-strong', 'rgba(255,0,0,0.8)');
+                    document.documentElement.style.setProperty('--border2', '#ff0000');
+                    document.documentElement.style.setProperty('--surface', '#1a0000');
+                    document.body.style.animation = 'glitch .1s infinite';
+
+                    // 2. Encrypt/Scramble Text Animation
+                    const encryptNodes = Array.from(document.querySelectorAll('h2, h3, p, .project-desc, .about-right p, .t-output, .t-title'));
+                    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()';
+
+                    const scrambleInt = setInterval(() => {
+                        encryptNodes.forEach((node) => {
+                            let scrambled = '';
+                            const len = node.textContent.length;
+                            // cap the length to keep performance high during scramble
+                            for (let i = 0; i < Math.min(len, 60); i++) {
+                                scrambled += chars[Math.floor(Math.random() * chars.length)];
+                            }
+                            node.textContent = scrambled;
+                        });
+                    }, 50);
+
+                    // 3. Print scary terminal output rapidly
+                    const hackLog = setInterval(() => {
+                        print(`<span style="color:red; font-weight:bold;">[CRITICAL] UNAUTHORIZED ACCESS DETECTED AT 0x${Math.floor(Math.random() * 16777215).toString(16).toUpperCase().padStart(6, '0')}</span>`);
+                        tb.scrollTop = tb.scrollHeight;
+                    }, 80);
+
+                    // Scroll step-by-step through sections
+                    const runHackScroll = async () => {
+                        const sections = ['#about', '#skills', '#projects', '#education', '#contact'];
+                        for (let sec of sections) {
+                            const el = document.querySelector(sec);
+                            if (el) {
+                                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                await new Promise(r => setTimeout(r, 1400));
+                            }
+                        }
+                        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+
+                        // 4. Popup and Reload after sequence completes
+                        setTimeout(() => {
+                            clearInterval(scrambleInt);
+                            clearInterval(hackLog);
+                            clearInterval(alarmInt);
+                            playErrorSound();
+
+                            const popup = document.createElement('div');
+                            popup.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.95); z-index:99999; display:flex; align-items:center; justify-content:center; flex-direction:column; text-align:center; padding: 40px;';
+                            popup.innerHTML = `
+            <h1 style="color:#ff0000; font-family:var(--vt); font-size:clamp(40px, 8vw, 120px); text-shadow:0 0 40px red, 0 0 80px red; margin-bottom:20px; animation:glitch .15s infinite; line-height:1;">BREACH PREVENTION MECHANISM ACTIVATED</h1>
+            <p style="color:#ff3333; font-family:var(--mono); font-size:clamp(16px, 3vw, 24px); letter-spacing:4px; text-transform:uppercase;">System Lockdown Imminent. Trace Initiated.</p>
+          `;
+                            document.body.appendChild(popup);
+
+                            setTimeout(() => { window.location.reload(); }, 2500);
+
+                        }, 1500);
+                    };
+                    runHackScroll();
+                    break;
+                default:
+                    print(`bash: ${command}: command not found`);
+            }
+        }
+        /* ═════════════════════════════════════════
+           FAST SCROLL GLITCH DETECTOR
+        ═════════════════════════════════════════ */
+        let lastScrollYGlitch = window.scrollY;
+        let lastScrollTimeGlitch = performance.now();
+        let scrollGlitchTimer;
+
+        window.addEventListener('scroll', () => {
+            const now = performance.now();
+            const currentY = window.scrollY;
+            const deltaY = Math.abs(currentY - lastScrollYGlitch);
+            const deltaT = now - lastScrollTimeGlitch;
+
+            if (deltaT > 0 && deltaT < 100) {
+                const speed = deltaY / deltaT;
+                if (speed > 1.2) { // trigger threshold
+                    document.body.classList.add('scroll-glitch');
+
+                    const dir = (currentY > lastScrollYGlitch) ? 1 : -1;
+                    const skew = dir * Math.min(speed * 2, 8); // Base skew off scroll speed, cap at 8 deg
+                    document.documentElement.style.setProperty('--skew-deg', skew + 'deg');
+
+                    clearTimeout(scrollGlitchTimer);
+                    scrollGlitchTimer = setTimeout(() => {
+                        document.body.classList.remove('scroll-glitch');
+                        document.documentElement.style.setProperty('--skew-deg', '0deg');
+                    }, 150);
+                }
+            }
+
+            lastScrollYGlitch = currentY;
+            lastScrollTimeGlitch = now;
+        });
+    </script>
+</body>
+
+</html>
